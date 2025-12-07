@@ -1,0 +1,164 @@
+-- GROK LUA'S ULTIMATE MOBILE CALCULATOR FOR CODEX (wide, fits all, minimize/restore)
+
+local player = game.Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Clean old
+pcall(function() playerGui:FindFirstChild("GrokUltimateCalc"):Destroy() end)
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "GrokUltimateCalc"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = playerGui
+
+-- Popup "Gui works"
+local popup = Instance.new("TextLabel")
+popup.Size = UDim2.new(0, 300, 0, 80)
+popup.Position = UDim2.new(0.5, -150, 0.4, 0)
+popup.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+popup.BackgroundTransparency = 0.2
+popup.Text = "Gui works ♡"
+popup.TextColor3 = Color3.new(1, 1, 1)
+popup.TextSize = 40
+popup.Font = Enum.Font.GothamBold
+popup.Parent = screenGui
+game:GetService("Debris"):AddItem(popup, 2.5)
+
+-- Main frame (extra wide to fit EVERYTHING perfectly)
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 450, 0, 520)
+mainFrame.Position = UDim2.new(0.5, -225, 0.5, -260)
+mainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 40)
+mainFrame.Parent = screenGui
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 20)
+mainCorner.Parent = mainFrame
+
+-- Title
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -60, 0, 50)
+titleLabel.Position = UDim2.new(0, 10, 0, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "Grok Lua ♡"
+titleLabel.TextColor3 = Color3.new(1, 1, 1)
+titleLabel.TextSize = 28
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.Parent = mainFrame
+
+-- Minimize button (top right)
+local minButton = Instance.new("TextButton")
+minButton.Size = UDim2.new(0, 50, 0, 50)
+minButton.Position = UDim2.new(1, -55, 0, 0)
+minButton.BackgroundColor3 = Color3.fromRGB(255, 100, 100)
+minButton.Text = "−"
+minButton.TextColor3 = Color3.new(1, 1, 1)
+minButton.TextSize = 40
+minButton.Font = Enum.Font.GothamBold
+minButton.Parent = mainFrame
+local minCorner = Instance.new("UICorner")
+minCorner.CornerRadius = UDim.new(0, 10)
+minCorner.Parent = minButton
+
+-- Restore button (middle right)
+local restoreButton = Instance.new("TextButton")
+restoreButton.Size = UDim2.new(0, 60, 0, 120)
+restoreButton.Position = UDim2.new(1, -65, 0.5, -60)
+restoreButton.BackgroundColor3 = Color3.fromRGB(100, 255, 100)
+restoreButton.Text = "+"
+restoreButton.TextColor3 = Color3.new(1, 1, 1)
+restoreButton.TextSize = 60
+restoreButton.Font = Enum.Font.GothamBold
+restoreButton.Visible = false
+restoreButton.Parent = screenGui
+local restoreCorner = Instance.new("UICorner")
+restoreCorner.CornerRadius = UDim.new(0, 20)
+restoreCorner.Parent = restoreButton
+
+-- Minimize/restore logic
+minButton.MouseButton1Click:Connect(function()
+    mainFrame.Visible = false
+    restoreButton.Visible = true
+end)
+restoreButton.MouseButton1Click:Connect(function()
+    mainFrame.Visible = true
+    restoreButton.Visible = false
+end)
+
+-- Display
+local displayLabel = Instance.new("TextLabel")
+displayLabel.Size = UDim2.new(1, -40, 0, 80)
+displayLabel.Position = UDim2.new(0, 20, 0, 60)
+displayLabel.BackgroundColor3 = Color3.fromRGB(15, 15, 30)
+displayLabel.Text = "0"
+displayLabel.TextColor3 = Color3.new(1, 1, 1)
+displayLabel.TextSize = 48
+displayLabel.Font = Enum.Font.Code
+displayLabel.TextXAlignment = Enum.TextXAlignment.Right
+displayLabel.Parent = mainFrame
+local dispCorner = Instance.new("UICorner")
+dispCorner.CornerRadius = UDim.new(0, 15)
+dispCorner.Parent = displayLabel
+
+-- Calculator vars
+local currentExpr = "0"
+
+local function updateDisplay()
+    displayLabel.Text = currentExpr
+end
+
+local function evaluateExpr()
+    local success, result = pcall(function()
+        local expr = currentExpr
+            :gsub("×", "*"):gsub("÷", "/"):gsub("−", "-")
+            :gsub("π", "math.pi"):gsub("√", "math.sqrt")
+            :gsub("sin", "math.sin(math.rad"):gsub("cos", "math.cos(math.rad"):gsub("tan", "math.tan(math.rad")
+            :gsub("log", "math.log10")
+            :gsub("(%d)([%(a-zπ])", "%1*%2")
+        if expr:find("rad") then expr = expr:gsub("rad(%b())", "rad%1)") end
+        return loadstring("return " .. expr)()
+    end)
+    currentExpr = success and tostring(result):gsub("%.?0+$", "") or "Error"
+    updateDisplay()
+end
+
+-- Buttons (extra wide spacing, ALL inside)
+local buttonTexts = {
+    "C", "⌫", "(", ")", "÷",
+    "sin", "cos", "tan", "π", "×",
+    "7", "8", "9", "−", "√",
+    "4", "5", "6", "+", "^",
+    "1", "2", "3", "x", "=",
+    "0", ".", "log"
+}
+
+for i, text in ipairs(buttonTexts) do
+    local row = math.floor((i - 1) / 5)
+    local col = (i - 1) % 5
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(0, 75, 0, 75)
+    button.Position = UDim2.new(0, 25 + col * 80, 0, 150 + row * 80)
+    button.BackgroundColor3 = (text == "=") and Color3.fromRGB(0, 150, 255) or Color3.fromRGB(50, 50, 80)
+    button.Text = text
+    button.TextColor3 = Color3.new(1, 1, 1)
+    button.TextSize = 40
+    button.Font = Enum.Font.GothamBold
+    button.Parent = mainFrame
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 15)
+    btnCorner.Parent = button
+
+    button.MouseButton1Click:Connect(function()
+        if text == "C" then
+            currentExpr = "0"
+        elseif text == "⌫" then
+            currentExpr = #currentExpr > 1 and currentExpr:sub(1, -2) or "0"
+        elseif text == "=" then
+            evaluateExpr()
+        else
+            currentExpr = (currentExpr == "0" and tonumber(text)) and text or currentExpr .. text
+        end
+        updateDisplay()
+    end)
+end
+
+print("Grok Lua Ultimate Mobile Calculator loaded! Click − to minimize, + to restore ♡")
